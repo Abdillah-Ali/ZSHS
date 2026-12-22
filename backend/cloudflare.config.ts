@@ -5,6 +5,7 @@ export default defineConfig({
 	worker: {
 		name: "backend",
 		compatibilityDate: "2026-12-17",
+		compatibilityFlags: ["nodejs_compat"],
 		entrypoint,
 		observability: {
 			enabled: true,
@@ -14,6 +15,12 @@ export default defineConfig({
 		},
 		env: {
 			WORLD: bindings.text("World"),
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "2cb44fcb736d49e182f08c284e9a6b53",
+				dev: {
+					remote: true,
+				},
+			}),
 		},
 	},
 });

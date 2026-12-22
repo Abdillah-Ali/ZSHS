@@ -1,122 +1,24 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useState } from 'react'
+import { Activity, ClipboardList, FileClock, LogOut, Menu, ShieldCheck, Users, X } from 'lucide-react'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+const API='/api'
+async function api(path,options={}) {
+  const response=await fetch(`${API}${path}`,{credentials:'include',...options,headers:{'Content-Type':'application/json',...options.headers}})
+  const body=await response.json().catch(()=>({success:false,error:{message:'The server returned an unreadable response'}}))
+  if(!response.ok||!body.success) throw new Error(body.error?.message||'Request failed')
+  return body.data
 }
-
+function App(){
+  const [user,setUser]=useState(null);const [checking,setChecking]=useState(true)
+  const [page,setPage]=useState('Overview');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [mobile,setMobile]=useState(false)
+  useEffect(()=>{api('/auth/me').then(data=>setUser(data.user)).catch(()=>setUser(null)).finally(()=>setChecking(false))},[])
+  async function signIn(event){event.preventDefault();setBusy(true);setError('');const form=new FormData(event.currentTarget);try{const data=await api('/auth/login',{method:'POST',body:JSON.stringify({username:form.get('username'),password:form.get('password')})});setUser(data.user)}catch(e){setError(e.message)}finally{setBusy(false)}}
+  async function signOut(){try{await api('/auth/logout',{method:'POST'})}catch{setError('Your session could not be closed on the server.')}setUser(null)}
+  if(checking)return <main className="login-shell"><section className="login-card"><div className="brand-mark">Z</div><p className="muted">Checking your secure session…</p></section></main>
+  if(!user)return <main className="login-shell"><section className="login-card"><div className="brand-mark">Z</div><p className="eyebrow">ZANZIBAR HEALTH SERVICES FUND</p><h1>Call Centre Reporting</h1><p className="muted">Sign in to continue to your workspace.</p><form onSubmit={signIn} className="login-form"><label>Username<input name="username" autoComplete="username" required /></label><label>Password<input name="password" type="password" autoComplete="current-password" required /></label>{error&&<div className="alert" role="alert">{error}</div>}<button className="primary-button" disabled={busy}>{busy?'Signing in…':'Sign in'}</button></form><p className="login-foot">Secure access for authorized staff</p></section></main>
+  const items=[['Overview',Activity],['Reports',ClipboardList],['Drafts',FileClock],...(user.role==='ADMIN'?[['Staff accounts',Users],['Edit approvals',ShieldCheck]]:[]) ]
+  return <div className="app-shell"><aside className={`sidebar ${mobile?'open':''}`}><div className="sidebar-brand"><span className="brand-mark small">Z</span><div><b>ZHSF</b><small>Call Centre</small></div><button className="icon-button close-menu" onClick={()=>setMobile(false)} aria-label="Close navigation"><X size={18}/></button></div><div className="workspace-label">WORKSPACE</div><nav>{items.map(([name,Icon])=><button key={name} className={`nav-item ${page===name?'active':''}`} onClick={()=>{setPage(name);setMobile(false)}}><Icon size={18}/>{name}</button>)}</nav><div className="sidebar-bottom"><div className="account-chip"><div className="avatar">{user.fullName?.slice(0,1)||'U'}</div><div className="account-text"><b>{user.fullName}</b><small>{user.role==='ADMIN'?'Administrator':'Staff member'}</small></div><button className="icon-button" onClick={signOut} aria-label="Sign out"><LogOut size={17}/></button></div></div></aside>{mobile&&<button className="scrim" onClick={()=>setMobile(false)} aria-label="Close menu"/>}<main className="main-area"><header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMobile(true)} aria-label="Open navigation"><Menu/></button><div><span className="breadcrumb">Workspace</span><span className="crumb-sep">/</span><b>{page}</b></div><div className="online"><i/>System workspace</div></header><section className="content"><div className="welcome-row"><div><p className="eyebrow">{user.role==='ADMIN'?'ADMINISTRATION':'STAFF WORKSPACE'}</p><h1>{page==='Overview'?`Good day, ${user.fullName?.split(' ')[0]||'there'}`:page}</h1><p className="muted">{user.role==='ADMIN'?'Monitor reporting and manage staff access.':'Manage your shift reports and saved work.'}</p></div><span className="date-pill">{new Intl.DateTimeFormat('en',{dateStyle:'full'}).format(new Date())}</span></div><section className="metrics-grid"><Metric title="Submitted reports" value="—" detail="Report totals will appear here" icon={ClipboardList}/><Metric title="Saved drafts" value="—" detail="Your in-progress work" icon={FileClock}/><Metric title={user.role==='ADMIN'?'Pending approvals':'Assigned shift'} value="—" detail="Connects to your account" icon={ShieldCheck}/></section><section className="panel"><div className="panel-heading"><div><h2>{page==='Overview'?'Reporting workspace':page}</h2><p className="muted">Live report data will appear after the reporting API is connected.</p></div><span className="status-tag">READY FOR REPORTING</span></div>{page==='Reports'?<div className="empty-state"><div className="empty-icon"><ClipboardList/></div><b>No report selected</b><p>Reports are loaded from your secure account when the service is available.</p></div>:page==='Drafts'?<div className="empty-state"><div className="empty-icon"><FileClock/></div><b>Your drafts will appear here</b><p>Saved work can be recovered and continued from this screen.</p></div>:page==='Edit approvals'&&user.role==='ADMIN'?<div className="empty-state"><div className="empty-icon"><ShieldCheck/></div><b>No approvals loaded</b><p>Pending staff edit requests will appear here.</p></div>:page==='Staff accounts'&&user.role==='ADMIN'?<div className="empty-state"><div className="empty-icon"><Users/></div><b>Staff directory</b><p>Account management is available to administrators through the backend API.</p></div>:<div className="overview-grid"><div className="overview-note"><span className="note-icon"><Activity size={19}/></span><div><b>Shift reporting</b><p>Report forms, autosave and submission are being connected to the secure API.</p></div></div><div className="overview-note"><span className="note-icon gold"><ShieldCheck size={19}/></span><div><b>Access protected</b><p>Your workspace is based on your verified server session and role.</p></div></div></div>}</section><footer>© Zanzibar Health Services Fund <span>Call Centre Reporting System</span></footer></section></main></div>
+}
+function Metric({title,value,detail,icon:Icon}){return <article className="metric-card"><div className="metric-top"><span>{title}</span><span className="metric-icon"><Icon size={18}/></span></div><strong>{value}</strong><small>{detail}</small></article>}
 export default App
